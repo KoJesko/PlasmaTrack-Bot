@@ -76,3 +76,7 @@ Key behaviour:
 PolyForm Noncommercial 1.0.0 (a placeholder until licensing is settled). See `LICENSE.md`,
 `NOTICE` and `THIRD_PARTY_NOTICES.md`. Map data © SCS Software; PlasmaTrack is not affiliated
 with SCS Software and must stay non-commercial.
+
+
+# Think before you mod:
+I can answer any question you may have about the workings of the code, why it was coded the way it was, and why it needs to run the way it does. This includes longevity concerns. You may ask in the issues section of GitHub. I am open to constructive criticism and forks (according to license). Bring it on!
