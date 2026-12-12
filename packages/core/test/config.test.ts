@@ -37,6 +37,8 @@ describe('parseBotConfig', () => {
       member_roles: ['300000000000000013'],
       moderator_roles: ['300000000000000003'],
       review_channel: undefined,
+      driver_ranks: false,
+      rank_channel: undefined,
     });
     expect(cfg.GUILDS[JWL]!.member_roles).toEqual([]);
     expect(cfg.GUILDS[JWL]!.review_channel).toBe('400000000000000004');
@@ -71,6 +73,17 @@ describe('parseBotConfig', () => {
     });
     expect(msg).toContain(`GUILDS.${PLASMA}.backend`);
     expect(msg).toContain('PLASMATRACK_BOT_TOKEN_PRODUCTION');
+  });
+
+  it('driver ranks are opt-in per server; a rank channel needs them on', () => {
+    const on = parseBotConfig({
+      ...valid,
+      GUILDS: { [PLASMA]: { backend: 'production', driver_ranks: true, rank_channel: '400000000000000004' } },
+    });
+    expect(on.GUILDS[PLASMA]).toMatchObject({ driver_ranks: true, rank_channel: '400000000000000004' });
+    expect(problems({ ...valid, GUILDS: { [PLASMA]: { backend: 'production', rank_channel: '400000000000000004' } } })).toContain(
+      `GUILDS.${PLASMA}.rank_channel: set driver_ranks = true too`,
+    );
   });
 
   it('refuses two backends sharing a webhook secret (it identifies the backend)', () => {

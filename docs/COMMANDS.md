@@ -25,6 +25,7 @@ don't count. Past the limit, the bot asks you to wait a few seconds.
 | `/name name:` | private | The name shown for you on leaderboards (2–32 characters). |
 | `/notices` | private | Messages the bot couldn't DM you (for example, if your DMs are closed): invalid deliveries, speed penalties, revocation notices, and "Get your token" buttons from moderators. |
 | `/profile [user]` | public | A player's points, jobs and distance per game, plus the TruckersMP accounts the tracker saw. An account is marked *confirmed* only when its TruckersMP profile shows the same Discord account. Unconfirmed accounts are only shown to the player themselves, with `private: True`. |
+| `/rank [user]` | public | A driver's rank (1 of 30), their points (ETS2 + ATS, valid and approved jobs), the next rank and how many points are left. Points held for review count once approved. |
 | `/job id:` | public | One job: outcome, points, distance by map scale, bonus, notes, and the route map. Job IDs look like `7K2M-9QXA`. A coach job (ETS2 Coaches DLC) shows as a **Coach line** or **Tourist trip** from its first to its last stop ("round trip from Umeå" when it ends where it began), with the passengers' satisfaction in place of cargo damage. |
 | `/jobs game: [user]` | public | A player's finished jobs in one game, 10 per page, with Previous/Next buttons. |
 | `/leaderboard game: [period] [when] [division]` | public | Rankings: all-time, a month (`2026-10`) or an ISO week (`2026-W42`), in UTC. `division` narrows it to the Singleplayer Division. |
@@ -127,6 +128,7 @@ Edits are kept by the server as overrides. They survive every recalculation, and
 | `/recalc job id: reason:` | Re-scores one job now. |
 | `/recalc all [game]` | Re-scores every job. It first shows how many jobs would change, then asks you to confirm and give a reason. |
 | `/recalc status operation:` | Progress of a running recalculation. |
+| `/ranks sync dry_run:` | Gives every driver on the leaderboards the rank role their points earn (both games), about one role change a second, and posts a summary to the review channel. With `dry_run: True` it only reports what would change. Only where `driver_ranks` is on; one run per server at a time. |
 | `/bonus list [game] [status]` | Bonus cargo, by status. |
 | `/bonus create …` | A new bonus: a cargo ID or pattern (`med_*`), a multiplier or flat points, and a UTC window. The window is checked against when the delivery reached the server, so a player's PC clock can't move a job into it. |
 | `/bonus edit id: reason: …` | Changes only the fields you give. |

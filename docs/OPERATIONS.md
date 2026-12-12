@@ -64,6 +64,25 @@ connect one:
 5. In that server, open **Server Settings → Integrations → PlasmaTrack** and allow the moderator roles to use the moderator commands.
 6. Give the bot **View Channel**, **Send Messages** and **Embed Links** in the review channel.
 
+## Turn on driver ranks
+
+1. In Server Settings → Roles, drag the bot's role **above** all 30 rank roles, and make sure it
+   has **Manage Roles**. Don't rename or reorder the rank roles: the bot finds them by ID.
+2. Set `driver_ranks = true` (and, if wanted, `rank_channel = "<channel id>"`) in that server's
+   `[vars.GUILDS.<server id>]` table, then `npx wrangler deploy`.
+3. Run `/ranks sync dry_run: True` and read the report in the review channel.
+4. Run `/ranks sync dry_run: False` to give everyone their role. From then on, every
+   `job.scored` webhook (approval, rejection, void, recalculation) updates that driver's role;
+   it moves down too if their points drop.
+
+Every change is logged (`driver rank: changed`, with the old and new rank), and is in the
+Discord audit log with the reason "PlasmaTrack driver rank". Failures log `driver rank: could
+not add role` with the reason: role missing, member left, or the bot's role too low.
+
+Ranks come from the leaderboards, so a linked player with no valid or approved job yet gets
+their first rank role with their first scored job. To change a threshold, edit
+`driver-ranks.ts`, deploy, and run `/ranks sync` again.
+
 ## Rotate secrets
 
 | Secret | How |

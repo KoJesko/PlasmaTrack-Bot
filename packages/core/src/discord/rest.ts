@@ -6,6 +6,11 @@ export const DISCORD_API = 'https://discord.com/api/v10';
 
 /** Discord JSON error code: "Cannot send messages to this user" (DMs closed). */
 export const CANNOT_DM_USER = 50007;
+/** Discord JSON error codes for member role edits. */
+export const UNKNOWN_MEMBER = 10007;
+export const UNKNOWN_ROLE = 10011;
+export const MISSING_ACCESS = 50001;
+export const MISSING_PERMISSIONS = 50013;
 
 export interface OutgoingMessage {
   content?: string;
@@ -94,22 +99,49 @@ export class DiscordRest {
     await this.send('POST', `/channels/${channel.id}/messages`, message, [], true);
   }
 
+  /** A server member's role IDs, or null if they aren't in the server. Needs no privileged intent. */
+  async getMember(guildId: string, userId: string): Promise<{ roles: string[] } | null> {
+    try {
+      const member = (await this.send('GET', `/guilds/${guildId}/members/${userId}`, null, [], true)) as { roles?: string[] };
+      return { roles: member.roles ?? [] };
+    } catch (err) {
+      if (err instanceof DiscordApiError && err.code === UNKNOWN_MEMBER) return null;
+      throw err;
+    }
+  }
+
+  /** Gives a member a role. `auditReason` shows in the server's audit log. */
+  async addRole(guildId: string, userId: string, roleId: string, auditReason: string): Promise<void> {
+    await this.send('PUT', `/guilds/${guildId}/members/${userId}/roles/${roleId}`, null, [], true, auditReason);
+  }
+
+  /** Takes a role from a member. */
+  async removeRole(guildId: string, userId: string, roleId: string, auditReason: string): Promise<void> {
+    await this.send('DELETE', `/guilds/${guildId}/members/${userId}/roles/${roleId}`, null, [], true, auditReason);
+  }
+
   private async send(
     method: string,
     path: string,
-    body: object,
+    body: object | null,
     files: OutgoingFile[],
     authenticated: boolean,
+    auditReason?: string,
   ): Promise<unknown> {
-    const payload = 'recipient_id' in body ? body : withSafeMentions(body as OutgoingMessage);
     const headers: Record<string, string> = {};
     if (authenticated) headers['Authorization'] = `Bot ${this.options.botToken}`;
+    // Discord takes the reason URL-encoded, at most 512 characters.
+    if (auditReason) headers['X-Audit-Log-Reason'] = encodeURIComponent(auditReason.slice(0, 512));
 
-    let requestBody: string | FormData;
-    if (files.length === 0) {
+    let requestBody: string | FormData | undefined;
+    if (body === null) {
+      requestBody = undefined;
+    } else if (files.length === 0) {
+      const payload = 'recipient_id' in body ? body : withSafeMentions(body as OutgoingMessage);
       headers['Content-Type'] = 'application/json';
       requestBody = JSON.stringify(payload);
     } else {
+      const payload = withSafeMentions(body as OutgoingMessage);
       const form = new FormData();
       const attachments = files.map((f, id) => ({ id, filename: f.name, description: f.description }));
       form.append('payload_json', JSON.stringify({ ...payload, attachments }));
@@ -119,7 +151,7 @@ export class DiscordRest {
 
     let res: Response;
     try {
-      res = await this.fetchFn(this.baseUrl + path, { method, headers, body: requestBody });
+      res = await this.fetchFn(this.baseUrl + path, { method, headers, ...(requestBody === undefined ? {} : { body: requestBody }) });
     } catch (err) {
       // Never include the URL: interaction URLs carry a credential.
       throw new DiscordApiError(0, undefined, undefined, `network error on ${method} ${routeLabel(path)}: ${String(err)}`);

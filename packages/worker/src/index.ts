@@ -112,8 +112,10 @@ function consumerDeps(env: Env, rt: Runtime): ConsumerDeps {
         }
       : { baseUrl: rt.config.RENDERER_URL }),
   });
+  const discord = new DiscordRest({ applicationId: rt.config.DISCORD_APPLICATION_ID, botToken: rt.config.DISCORD_BOT_TOKEN });
   return {
-    discord: new DiscordRest({ applicationId: rt.config.DISCORD_APPLICATION_ID, botToken: rt.config.DISCORD_BOT_TOKEN }),
+    discord,
+    roles: discord,
     notices: new D1NoticeStore(env.DB),
     clock: systemClock,
     logger: rt.logger,
@@ -137,6 +139,10 @@ function consumerDeps(env: Env, rt: Runtime): ConsumerDeps {
       Object.values(rt.config.GUILDS)
         .filter((g) => g.backend === backend && g.review_channel)
         .map((g) => g.review_channel!),
+    rankGuilds: (backend) =>
+      Object.entries(rt.config.GUILDS)
+        .filter(([, g]) => g.backend === backend && g.driver_ranks)
+        .map(([guildId, g]) => ({ guildId, rankChannel: g.rank_channel, reviewChannel: g.review_channel })),
     truckersmp: new TruckersMpClient({ cache: new R2BlobCache(env.RENDER_CACHE) }),
     dedupe: new D1DedupeStore(env.DB),
     jobVersions: new D1JobVersionStore(env.DB),

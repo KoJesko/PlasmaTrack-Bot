@@ -2,6 +2,7 @@ import { MessageFlags } from '../discord/constants.ts';
 import { DiscordApiError } from '../discord/rest.ts';
 import type { PlasmaTrackApi } from '../api/client.ts';
 import { processPlayerDm, processWebhookEvent, type EventDeps } from '../webhooks/process.ts';
+import { processRankBackfill, processRankSync } from '../ranks/process.ts';
 import { withReference } from './router.ts';
 import {
   RetryableError,
@@ -49,6 +50,10 @@ export async function processQueueMessage(
       return processWebhookEvent(message, deps);
     case 'player-dm':
       return processPlayerDm(message, deps);
+    case 'rank-sync':
+      return processRankSync(message, deps);
+    case 'rank-backfill':
+      return processRankBackfill(message, deps);
     default: {
       const backend = deps.backends.forGuild(message.interaction.guildId);
       return processInteractionMessage(message, tasks, {
@@ -133,6 +138,10 @@ export function describeQueueMessage(message: QueueMessage): Record<string, unkn
       return { type: message.type, backend: message.backend, event: message.event.type, eventId: message.event.event_id };
     case 'player-dm':
       return { type: message.type, backend: message.backend, key: message.key };
+    case 'rank-sync':
+      return { type: message.type, backend: message.backend, source: message.source };
+    case 'rank-backfill':
+      return { type: message.type, runId: message.run.id, guildId: message.run.guildId, game: message.run.game };
     case 'interaction-task':
       return { type: message.type, task: message.task.name, interactionId: message.interaction.id, guildId: message.interaction.guildId };
     case 'notice-hint':

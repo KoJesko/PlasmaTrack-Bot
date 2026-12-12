@@ -39,6 +39,16 @@ const guildSchema = z.object({
     .union([snowflake, z.literal('')])
     .optional()
     .transform((v) => v || undefined),
+  /**
+   * Keep members' driver rank roles (src/ranks/driver-ranks.ts) in step with
+   * their points. Only for the server that has those roles; off by default.
+   */
+  driver_ranks: z.boolean().default(false),
+  /** Channel for rank-up messages; unset or "" means none. Needs driver_ranks. */
+  rank_channel: z
+    .union([snowflake, z.literal('')])
+    .optional()
+    .transform((v) => v || undefined),
 });
 
 export type GuildSettings = z.infer<typeof guildSchema>;
@@ -125,6 +135,7 @@ export function parseBotConfig(env: Record<string, unknown>): BotConfig {
   }
   for (const [id, g] of Object.entries(base.GUILDS)) {
     if (!backends[g.backend]) problems.push(`GUILDS.${id}.backend: no backend named "${g.backend}" in BACKENDS`);
+    if (g.rank_channel && !g.driver_ranks) problems.push(`GUILDS.${id}.rank_channel: set driver_ranks = true too`);
   }
   // A webhook secret identifies its backend, so two backends may never share one.
   const seen = new Set<string>();

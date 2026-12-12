@@ -18,13 +18,13 @@ describe('buildCommandRegistration', () => {
     expect(reg.guild.map((c) => c.name).sort()).toEqual(
       [
         'about', 'admins', 'approve-manual', 'audit', 'bonus', 'config', 'decline-manual', 'download', 'edit-job', 'graph', 'history', 'job', 'jobs',
-        'leaderboard', 'name', 'notices', 'player', 'post-approve', 'post-decline', 'profile', 'recalc', 'release', 'review',
+        'leaderboard', 'name', 'notices', 'player', 'post-approve', 'post-decline', 'profile', 'rank', 'ranks', 'recalc', 'release', 'review',
         'revocation', 'stats', 'submit', 'tmpflags', 'token', 'uninstall',
       ],
     );
     expect([...moderator].sort()).toEqual([
       'admins', 'approve-manual', 'audit', 'bonus', 'config', 'decline-manual', 'edit-job', 'player', 'post-approve', 'post-decline',
-      'recalc', 'release', 'review', 'revocation', 'tmpflags',
+      'ranks', 'recalc', 'release', 'review', 'revocation', 'tmpflags',
     ]);
     for (const c of reg.guild) {
       expect('contexts' in c).toBe(false);

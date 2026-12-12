@@ -21,6 +21,9 @@ import type { PlasmaTrackApi } from '../src/api/client.ts';
 import type { GuildSettings } from '../src/config.ts';
 import type { DiscordSender, QueueMessage } from '../src/interactions/types.ts';
 import type { ConsumerDeps } from '../src/interactions/tasks.ts';
+import { DiscordApiError } from '../src/discord/rest.ts';
+import type { RankGuild } from '../src/ranks/process.ts';
+import type { RoleEditor } from '../src/ranks/sync.ts';
 import type { RouterDeps } from '../src/interactions/router.ts';
 import { handlers } from '../src/commands/index.ts';
 
@@ -31,7 +34,14 @@ export const MEMBER_ROLE = '300000000000000013';
 export const BACKEND = 'production';
 /** Test guild settings: one member role, one moderator role. */
 export const GUILDS: Record<string, GuildSettings> = {
-  [GUILD_ID]: { backend: BACKEND, member_roles: [MEMBER_ROLE], moderator_roles: [MOD_ROLE], review_channel: undefined },
+  [GUILD_ID]: {
+    backend: BACKEND,
+    member_roles: [MEMBER_ROLE],
+    moderator_roles: [MOD_ROLE],
+    review_channel: undefined,
+    driver_ranks: false,
+    rank_channel: undefined,
+  },
 };
 export const USER_A = '400000000000000004';
 export const USER_B = '500000000000000005';
@@ -196,6 +206,56 @@ export class FakeDiscord implements DiscordSender {
   }
 }
 
+/**
+ * Server members and their roles, as Discord would keep them. Refusals use
+ * Discord's real error codes, so the sync's handling of them is exercised.
+ */
+export class FakeRoles implements RoleEditor {
+  /** `${guildId}/${userId}` → role IDs. Absent: not in the server. */
+  members = new Map<string, Set<string>>();
+  /** Role IDs that don't exist in the server (Unknown Role on add). */
+  missingRoles = new Set<string>();
+  /** Role IDs above the bot's own role (Missing Permissions on add or remove). */
+  aboveBot = new Set<string>();
+  /** The next call throws this (e.g. a 429). */
+  failNext: Error | null = null;
+  edits: { op: 'add' | 'remove'; userId: string; roleId: string; reason: string }[] = [];
+
+  set(guildId: string, userId: string, roles: string[]) {
+    this.members.set(`${guildId}/${userId}`, new Set(roles));
+  }
+  rolesOf(guildId: string, userId: string): string[] {
+    return [...(this.members.get(`${guildId}/${userId}`) ?? [])];
+  }
+  private check() {
+    const e = this.failNext;
+    this.failNext = null;
+    if (e) throw e;
+  }
+  private member(guildId: string, userId: string, roleId: string) {
+    const m = this.members.get(`${guildId}/${userId}`);
+    if (!m) throw new DiscordApiError(404, 10007, undefined, 'Unknown Member');
+    if (this.missingRoles.has(roleId)) throw new DiscordApiError(404, 10011, undefined, 'Unknown Role');
+    if (this.aboveBot.has(roleId)) throw new DiscordApiError(403, 50013, undefined, 'Missing Permissions');
+    return m;
+  }
+  async getMember(guildId: string, userId: string) {
+    this.check();
+    const m = this.members.get(`${guildId}/${userId}`);
+    return m ? { roles: [...m] } : null;
+  }
+  async addRole(guildId: string, userId: string, roleId: string, reason: string) {
+    this.check();
+    this.member(guildId, userId, roleId).add(roleId);
+    this.edits.push({ op: 'add', userId, roleId, reason });
+  }
+  async removeRole(guildId: string, userId: string, roleId: string, reason: string) {
+    this.check();
+    this.member(guildId, userId, roleId).delete(roleId);
+    this.edits.push({ op: 'remove', userId, roleId, reason });
+  }
+}
+
 /** A tiny but valid-looking AVIF (…ftypavif) of `size` bytes. */
 export function fakeAvif(size = 64): Uint8Array<ArrayBuffer> {
   const b = new Uint8Array(Math.max(size, 16));
@@ -273,6 +333,11 @@ export function taskDeps(clock = new FakeClock()) {
   const reviewPosts = new MemoryReviewPostStore();
   /** Review channels of the test backend; tests may push to it. */
   const reviewChannels: string[] = [];
+  /** Servers of the test backend with driver ranks on; tests may push to it. */
+  const rankGuilds: RankGuild[] = [];
+  const roles = new FakeRoles();
+  /** Backfill pacing: recorded, never waited for. */
+  const sleeps: number[] = [];
   /** The test guild's backend; tests set `backend.api` to connect it. */
   const backend: { name: string; api: PlasmaTrackApi | null } = { name: BACKEND, api: null };
   const deps: ConsumerDeps = {
@@ -291,11 +356,16 @@ export function taskDeps(clock = new FakeClock()) {
     grants,
     reviewPosts,
     reviewChannels: (name) => (name === backend.name ? reviewChannels : []),
+    rankGuilds: (name) => (name === backend.name ? rankGuilds : []),
+    roles,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
     truckersmp: { player: async () => null },
     dedupe,
     jobVersions,
     queue,
     noticeTtlDays: 30,
   };
-  return { deps, backend, discord, notices, clock, lines, queue, dedupe, jobVersions, grants, reviewPosts, reviewChannels, images, files, drafts };
+  return { deps, backend, discord, notices, clock, lines, queue, dedupe, jobVersions, grants, reviewPosts, reviewChannels, rankGuilds, roles, sleeps, images, files, drafts };
 }

@@ -45,6 +45,7 @@ Key behaviour:
 - **Manual submissions:** `/submit` collects a job by hand with evidence screenshots. The renderer shrinks them to AVIF and removes their metadata, the server stores them, and a moderator approves or declines with `/approve-manual` (which can correct stats and hide the custom map) or `/decline-manual`. Evidence is shown only to moderators and the submitter; the custom map is public unless hidden.
 - **Corrections:** `/edit-job` changes any field of any job; the server keeps edits through recalculations. `/post-approve` and `/post-decline` reverse earlier decisions.
 - **Limits and failures:** 5 slash commands per user per 20 seconds. Failed work is retried; if it still fails on the last try, or would outlive Discord's 15-minute window, the user is told instead of being left on "thinking…". Error replies carry a reference that matches the logs.
+- **Driver ranks:** 30 rank roles by points (ETS2 + ATS), opt-in per Discord server. A `job.scored` webhook moves the driver's role up or down; `/rank` shows it; `/ranks sync` backfills everyone. The bot only adds and removes the existing roles.
 - **Route images** colour each stretch by the server's `scale_class` and are always drawn over the vanilla map. A misaligned route is itself the sign of a 1:1 or modded map. Hidden and secret basemap features are removed before drawing. Every image carries the credits.
 
 ## Stages
