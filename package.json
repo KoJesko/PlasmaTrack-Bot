@@ -24,7 +24,8 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "minimatch@^10.0.0": "^11.0.1"
+    "minimatch@^10.0.0": "^11.0.10",
+    "cross-spawn@^6.0.0": "^6.0.10"
   },
   "allowScripts": {
     "@maplibre/maplibre-gl-native@6.4.1": true,
