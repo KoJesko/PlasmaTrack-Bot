@@ -11,7 +11,8 @@ import type { OutgoingFile, OutgoingMessage } from '../discord/rest.ts';
 import type { Logger } from '../log.ts';
 import type { MediaFetcher } from '../media.ts';
 import type { ImageCompressor, ImageRenderer } from '../render/client.ts';
-import type { Clock, ManualDraftStore, NoticeKind, NoticeStore, TokenGrantStore } from '../ports.ts';
+import type { Clock, DedupeStore, ManualDraftStore, NoticeKind, NoticeStore, TokenGrantStore, WorkQueue } from '../ports.ts';
+import type { RankBackfillRun, RankGuild } from '../ranks/process.ts';
 import type { TruckersMpLookup } from '../truckersmp/client.ts';
 import type { WebhookEnvelope } from '../webhooks/events.ts';
 
@@ -103,7 +104,11 @@ export type QueueMessage =
       userId: string;
       message: OutgoingMessage;
       notice: { kind: NoticeKind; text: string };
-    };
+    }
+  /** Bring one player's driver rank role up to date (after a job.scored webhook). */
+  | { type: 'rank-sync'; backend: string; userId: string; source: string }
+  /** One page of a moderator's rank backfill; sends the next page itself. */
+  | { type: 'rank-backfill'; run: RankBackfillRun };
 
 export type ProcessResult =
   | { status: 'done' }
@@ -145,6 +150,11 @@ export interface TaskDeps {
   /** A backend's API by name (a token grant remembers its backend), or null if not connected. */
   apiByName(name: string): PlasmaTrackApi | null;
   noticeTtlDays: number;
+  /** Background work (e.g. a rank backfill's pages). */
+  queue: WorkQueue<QueueMessage>;
+  dedupe: DedupeStore;
+  /** Discord servers using this backend that keep driver rank roles. */
+  rankGuilds(backend: string): RankGuild[];
 }
 
 export interface TaskOutput {

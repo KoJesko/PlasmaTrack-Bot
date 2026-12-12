@@ -103,6 +103,11 @@ member_roles = ["<role id>"]
 moderator_roles = ["<role id>"]
 # Channel for review-queue posts; "" for none.
 review_channel = ""
+# Keep driver rank roles (packages/core/src/ranks/driver-ranks.ts) in step with points. Only in the
+# server that has those roles; the bot's role must be above them, with Manage Roles.
+# driver_ranks = true
+# Channel for rank-up messages; leave out for none.
+# rank_channel = "<channel id>"
 
 # A test server, kept apart from production data by its own backend.
 # [vars.GUILDS."<test server id>"]

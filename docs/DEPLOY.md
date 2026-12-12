@@ -92,6 +92,13 @@ Each Discord server the bot serves has a `[vars.GUILDS.<server id>]` table in `w
 - **review_channel:** where review-queue posts go (`""` for none). The bot needs **View
   Channel**, **Send Messages** and **Embed Links** there. Keep the channel visible to moderators
   only: posts name the player and the review reasons.
+- **driver_ranks:** `true` to keep members' driver rank roles in step with their points (off by
+  default). Only for the server that has the rank roles listed in
+  `packages/core/src/ranks/driver-ranks.ts`. The bot never creates, renames or moves roles: it
+  needs **Manage Roles**, and its own role must sit **above every rank role** in Server
+  Settings → Roles. A refused change is logged and the driver keeps their old rank role.
+- **rank_channel:** where rank-up messages go (unset for none). They mention the driver. The
+  bot needs **View Channel** and **Send Messages** there.
 
 ### Connecting a PlasmaTrack server
 

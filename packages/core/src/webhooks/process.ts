@@ -21,6 +21,8 @@ import {
 import { notificationDm, revocationCancelledDm, revocationDm, type DmContent } from './messages.ts';
 import { needsReviewPost, operationPost, resolvedPost } from './review-posts.ts';
 import type { OutgoingMessage } from '../discord/rest.ts';
+import type { RankGuild } from '../ranks/process.ts';
+import type { RoleEditor } from '../ranks/sync.ts';
 
 // Queue-side handling of server webhooks. Delivery is at least once and
 // unordered (server WEBHOOKS §3): events are deduplicated on event_id, DMs on
@@ -48,6 +50,12 @@ export interface EventDeps {
   reviewPosts: ReviewPostStore;
   /** Review channels of every Discord server that uses this backend. */
   reviewChannels(backend: string): string[];
+  /** Discord servers using this backend that keep driver rank roles. */
+  rankGuilds(backend: string): RankGuild[];
+  /** Member role edits (driver ranks). */
+  roles: RoleEditor;
+  /** Waits; paces a rank backfill's role edits. Default: setTimeout. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 type WebhookMessage = Extract<QueueMessage, { type: 'webhook' }>;
@@ -105,7 +113,15 @@ async function handleEvent(backend: string, event: WebhookEnvelope, deps: EventD
     }
     case 'job.scored': {
       const job = parse(jobScoredSchema, event, deps.logger);
-      if (job) await updateReviewPosts(backend, job.job_id, job.job_version, resolvedPost(job), false, deps, log);
+      if (!job) return;
+      await updateReviewPosts(backend, job.job_id, job.job_version, resolvedPost(job), false, deps, log);
+      // The player's points changed (approval, rejection, void, recalculation):
+      // their rank role follows, in its own message so a refused role edit
+      // never holds up the review posts. It reads the totals fresh, so a stale
+      // or repeated event is harmless.
+      if (deps.rankGuilds(backend).length > 0) {
+        await deps.queue.send({ type: 'rank-sync', backend, userId: job.player.discord_user_id, source: `job.scored ${job.job_id}` });
+      }
       return;
     }
     case 'job.discarded': {

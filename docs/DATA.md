@@ -17,7 +17,7 @@ backend, so a test server's rows never mix with production's.
 | Table | What | Kept |
 |---|---|---|
 | `notices` | DMs that couldn't be delivered (closed DMs), keyed to one Discord user. Only that user sees them, privately, with `/notices`. | `NOTICE_TTL_DAYS` (30) |
-| `dedupe` | IDs of server webhooks already handled, so a resend isn't handled twice. | 7 days |
+| `dedupe` | IDs of server webhooks already handled, so a resend isn't handled twice. Also the lock that allows one `/ranks sync` per server at a time. | 7 days; the lock until the run ends, at most 3 hours |
 | `job_versions` | The newest version handled per job, so webhooks arriving out of order are ignored. | 7 days without updates |
 | `token_grants` | Moderator-issued token grants: player, moderator, reason, dates. Never a token. | Until used, or 7 days |
 | `review_posts` | Which review-channel message shows which job, so it can be edited when the job is decided. | Not purged yet |
@@ -61,7 +61,9 @@ Deferred work waits here for seconds, or minutes when retrying:
 - commands that need a retry (they run straight after their first reply otherwise), with the
   Discord interaction token needed to edit the reply;
 - verified server webhooks;
-- DMs to send.
+- DMs to send;
+- driver rank updates (a Discord user ID per message) and `/ranks sync` pages (the run's
+  counts and its first few changes).
 
 After 6 failed tries a message moves to `plasmatrack-work-dlq`. There the bot logs only its
 kind and IDs, never tokens or text, and drops it.

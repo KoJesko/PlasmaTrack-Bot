@@ -36,6 +36,8 @@ import { grantComponent, playerCommand, playerTasks } from './mod/player.ts';
 import { reviewCommand, reviewComponents, reviewModals, reviewTasks } from './mod/review.ts';
 import { noticesCommand, noticesTask } from './notices.ts';
 import { profileCommand, profileTask } from './profile.ts';
+import { rankCommand, rankTask } from './rank.ts';
+import { ranksCommand, ranksSyncTask } from './mod/ranks.ts';
 import {
   evidenceComponent,
   jobEvidenceTask,
@@ -66,6 +68,7 @@ export const handlers: InteractionHandlers = {
     uninstallCommand,
     nameCommand,
     profileCommand,
+    rankCommand,
     jobCommand,
     jobsCommand,
     leaderboardCommand,
@@ -89,6 +92,7 @@ export const handlers: InteractionHandlers = {
     postApproveCommand,
     postDeclineCommand,
     editJobCommand,
+    ranksCommand,
   ],
   components: [
     ...tokenComponents,
@@ -114,6 +118,7 @@ export const tasks: TaskDefinition[] = [
   uninstallTask,
   nameTask,
   profileTask,
+  rankTask,
   jobTask,
   jobsTask,
   leaderboardTask,
@@ -134,4 +139,5 @@ export const tasks: TaskDefinition[] = [
   manageTask,
   manualDecideTask,
   editJobTask,
+  ranksSyncTask,
 ];
