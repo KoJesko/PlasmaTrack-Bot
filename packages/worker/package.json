@@ -21,6 +21,6 @@
   },
   "dependencies": {
     "@plasmatrack/core": "^0.1.0",
-    "discord-api-types": "^0.38.56"
+    "discord-api-types": "^0.38.64"
   }
 }
