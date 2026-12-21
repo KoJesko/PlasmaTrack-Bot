@@ -25,11 +25,14 @@
   },
   "overrides": {
     "minimatch@^10.0.0": "^11.0.10",
-    "cross-spawn@^6.0.0": "^6.0.10"
+    "cross-spawn@^6.0.0": "^6.0.10",
+    "@maplibre/maplibre-gl-native": {
+      "@acalcutt/node-pre-gyp": "^3.0.0"
+    }
   },
   "allowScripts": {
     "@maplibre/maplibre-gl-native@6.4.1": true,
     "esbuild@0.28.2": true,
-    "workerd@1.20261116.1": true
+    "workerd@1.20261217.1": true
   }
 }
