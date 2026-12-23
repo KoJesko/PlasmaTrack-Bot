@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
-    "@types/node": "^26.6.3",
+    "@types/node": "^26.6.12",
     "geojson-vt": "^5.0.3"
   }
 }
